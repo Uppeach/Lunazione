@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0e16">
+<title>lunazione</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=Instrument+Serif&display=swap">
+<style>
+/* VOICE  occasion, hushed: a radio under the moon
+   IDEA   Eno's tape loops turning past one read head, around tonight's real moon
+   PICTURE the loops, concentric, each splice sounding as it passes the head; the moon of tonight at the centre
+   COLOUR blue-black night, moonlight pearl ink, moonrise gold / cold blue / silver / lilac per timbre
+   TYPE   Instrument Serif display + DM Sans
+   LAYOUT header row, the reel full width as the first screen, then a band: what is on air and how it works; phone stacks */
+:root{color-scheme:dark;--bg:#0b0e16;--panel:#131826;--ink:#ece8dd;--mute:#99a0b0;--line:#283044;--gold:#f0d49a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font:400 clamp(40px,6vw,56px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;margin:0}
+.tag{color:var(--mute);margin:6px 0 0;max-width:34ch}
+.clock{text-align:right}
+#clk{font:400 clamp(32px,4.5vw,44px)/1 "Instrument Serif",Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#chap{color:var(--mute);font-size:14px;white-space:nowrap}
+.stage{position:relative;display:block;width:100%;height:min(72vh,720px);min-height:380px;margin-top:12px;border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:12px}
+.stage:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;text-align:center;width:min(60%,260px)}
+#cA{font:400 clamp(30px,4.4vw,42px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
+#cB{color:var(--mute);font-size:14px}
+.band{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+h2{font:400 32px/1.05 "Instrument Serif",Georgia,serif;margin:0 0 4px}
+h3{font-size:16px;font-weight:500;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 16px}
+.tapes{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.tapes li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 12px;background:var(--panel);border-radius:6px}
+.tapes .dot{width:10px;height:10px;border-radius:50%}
+.tapes .p{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+.tapes .s{font-size:14px;white-space:nowrap;width:5.5em;text-align:right}
+.tapes li.off{opacity:.5}
+.how p{margin:0 0 12px;max-width:62ch}
+.how p:last-child{margin:0}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;margin-top:16px}
+.ctl{background:var(--panel);border-radius:10px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 10px}
+.ctl.wide{grid-column:1/-1}
+.ctl .lab{width:100%;font-weight:500}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.btn{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.seg button:hover,.btn:hover{border-color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=datetime-local]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;color-scheme:dark;max-width:100%}
+.status{width:100%;font-size:14px;color:var(--mute)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:760px){.controls{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.band{grid-template-columns:minmax(0,1fr)}.stage{height:min(62vh,calc(100vw + 40px));min-height:300px}}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column;gap:8px}.clock{text-align:left}}
+@media(prefers-reduced-motion:reduce){.stage{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>lunazione</h1>
+      <p class="tag">Musica ambient sempre in onda sotto la stessa luna di sempre</p>
+    </div>
+    <div class="clock"><div id="clk">00:00</div><div id="chap">capitolo</div></div>
+  </header>
+
+  <button class="stage" id="stage" type="button" aria-pressed="false" aria-label="Ascolta">
+    <canvas id="reel" aria-hidden="true"></canvas>
+    <span class="center"><span id="cA">ascolta</span><span id="cB">tocca per sintonizzarti</span></span>
+  </button>
+
+  <section class="controls" aria-label="Controlli">
+    <div class="ctl">
+      <span class="lab">Spegni tra</span>
+      <div class="seg" id="sleep">
+        <button type="button" data-m="15" aria-pressed="false">15 min</button>
+        <button type="button" data-m="30" aria-pressed="false">30 min</button>
+        <button type="button" data-m="60" aria-pressed="false">60 min</button>
+        <button type="button" data-m="0" aria-pressed="true">mai</button>
+      </div>
+      <span class="status" id="sleepInfo">Resta accesa finché non la spegni.</span>
+    </div>
+    <div class="ctl">
+      <span class="lab" id="moment">In diretta.</span>
+      <button type="button" class="btn" id="mark">Segna questo momento</button>
+      <button type="button" class="btn" id="live" hidden>Torna in diretta</button>
+      <label><span class="vh">Data e ora da ascoltare</span><input type="datetime-local" id="when"></label>
+      <button type="button" class="btn" id="go">Ascolta quel momento</button>
+      <span class="status" id="markInfo">Ogni momento, passato o futuro, si può riascoltare identico.</span>
+      <span class="status" id="clockInfo"></span>
+    </div>
+    <div class="ctl wide" id="midiBox" hidden>
+      <span class="lab">MIDI</span>
+      <button type="button" class="btn" id="midi">Attiva l'uscita MIDI</button>
+      <span class="status" id="midiInfo">Manda accordi e note ai tuoi synth, per suonare sopra restando in tonalità.</span>
+    </div>
+  </section>
+
+  <section class="band">
+    <div>
+      <h2 id="key">in onda</h2>
+      <p class="sub" id="meta">&nbsp;</p>
+      <ul class="tapes" id="tapes"></ul>
+    </div>
+    <div class="how">
+      <h3>Come resta uguale per tutti</h3>
+      <p>Ogni venti minuti dell'orologio sono un capitolo con un numero. Quel numero decide tutto: tonalità, modo, accordi, quanti nastri girano, quanto sono lunghi, che note portano e con che timbro.</p>
+      <p>Da un capitolo al successivo l'armatura fa un passo sul circolo delle quinte, quindi cambia una sola nota. I nastri suonano solo la pentatonica, i capitoli si aprono e si chiudono su accordi comuni a entrambe le tonalità, e nei novanta secondi in cui si sovrappongono non suona nessuna nota che stoni con l'altra.</p>
+      <p>Ogni nastro è un loop di lunghezza diversa, come i loop di Eno in Music for Airports: le note si incontrano in combinazioni sempre nuove. Quando una giunta passa sotto la testina in alto, suona.</p>
+      <p>Ogni nota si calcola direttamente dall'istante in cui cade, senza memoria delle precedenti, quindi chi arriva tardi non deve ricostruire niente. Due persone sono sincronizzate quanto lo sono i loro orologi.</p>
+      <p>La luna al centro è quella vera di stanotte. La sua fase si calcola dall'orologio come tutto il resto, quindi è la stessa per tutti: con la luna piena il suono è più chiaro, con la luna nuova più scuro.</p>
+      <p>Siccome ogni nota dipende solo dall'ora, qualsiasi momento si può riascoltare identico, anche di giorni fa o di domani: segnalo e condividi il link.</p>
+      <p>Nessun file audio e nessun server: tutto è sintetizzato nel browser.</p>
+    </div>
+  </section>
+
+</div>
+
+<script id="score">
+/* THE SCORE: pure functions of time. No audio, no DOM, no state.
+   Every decision uses only integer hashing and + - * / on doubles, so it is bit-identical on every IEEE-754 engine. */
+var SCORE = (() => {
+  const CH = 1200, XF = 90;                       // a chapter is 20 minutes; neighbours overlap for 90 s
+  const hash = (...xs) => {                        // integers in, float in [0,1) out
+    let h = 0x811c9dc5 | 0;
+    for (const x of xs) { h = Math.imul(h ^ (x | 0), 0x01000193); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; }
+    h = Math.imul(h ^ (h >>> 16), 0x297a2d39); h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  };
+  const rng = seed => {                            // mulberry32 (public domain)
+    let s = seed | 0;
+    return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = t + Math.imul(t ^ (t >>> 7), 61 | t) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  };
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const KEYS = ['do', 'do♯', 're', 'mi♭', 'mi', 'fa', 'fa♯', 'sol', 'la♭', 'la', 'si♭', 'si'];
+  const MAJ = [0, 2, 4, 5, 7, 9, 11], PENT = [0, 2, 4, 7, 9], NUM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  /* HARMONY. The key signature takes one step round the circle of fifths per chapter, so neighbours differ by one note
+     (going up a fifth, the signature's 4th degree is raised: fa becomes fa♯). Every mode below lives inside the signature.
+     Each mode has its own idiomatic vamp, an opening chord that avoids the note just added and a closing chord that avoids
+     the note about to change: both are pivot chords shared with the neighbouring key. The tapes only play the signature's
+     major pentatonic, which never contains either changing note. So when two chapters overlap, the one note that differs
+     between their keys is never heard.
+     [name, centre above the signature's major tonic, progressions in the mode's degrees, opening degree, closing degree,
+      a rarer chord that turns up once in the middle of each chapter, still inside the signature] */
+  const MODES = [
+    ['ionio', 0, [[0, 4, 5, 3], [0, 3], [0, 5, 3, 4], [0, 2, 3, 0]], 0, 0, 1],
+    ['eolio', 9, [[0, 5, 2, 6], [0, 6, 5, 6], [0, 3], [0, 5]], 0, 0, 3],
+    ['lidio', 5, [[0, 1]], 0, 1, 5],
+    ['dorico', 2, [[0, 3], [0, 3, 0, 6]], 0, 3, 2],
+    ['misolidio', 7, [[0, 6, 3, 0], [0, 6]], 6, 0, 5]];
+  const REG = { voce: [1, 2, 2], vetro: [2, 3, 1], feltro: [1, 3, 0], soffio: [1, 2, 3] };   // [low octave, high octave, extra degrees]
+  const OPEN = XF, CLOSE = CH - 30;          // opening chord until XF, closing chord from 30 s before the next key arrives
+  const cache = new Map();
+  const mod = (a, n) => ((a % n) + n) % n;
+  const near = (pc, target) => target + mod(pc - target + 6, 12) - 6;   // the octave of a pitch class nearest to target
+
+  function chapter(k) {
+    if (cache.has(k)) return cache.get(k);
+    const r = rng(Math.floor(hash(k, 1) * 4294967296));
+    const pick = a => a[Math.floor(r() * a.length)], rr = (a, b) => a + r() * (b - a);
+    const sig = mod(7 * k, 12);                       // one step clockwise round the circle of fifths per chapter
+    const [mode, off, progs, sDeg, eDeg, rare] = pick(MODES), mi = MAJ.indexOf(off), root = mod(sig + off, 12);
+    const scale = MAJ.map((_, i) => mod(MAJ[(mi + i) % 7] - off, 12)), base = 36 + root;
+    const deg = d => base + scale[mod(d, 7)] + 12 * Math.floor(d / 7);               // chords: the mode's own degrees
+    const pent = d => 36 + sig + PENT[mod(d, 5)] + 12 * Math.floor(d / 5);          // tapes: the signature's major pentatonic
+    const prog = pick(progs), chordLen = pick([60, 75, 90, 105]);
+    const drone = { cut: rr(380, 750), lfoP: rr(23, 41), level: rr(0.8, 1.1) };
+    const tex = r() < 0.8 ? { level: rr(0.6, 1.1), f: rr(380, 900), wp: rr(7, 13) } : null;
+    const loops = [];
+    for (let v = 0, n = pick([4, 5, 5, 6]); v < n; v++) {
+      const timbre = pick(['voce', 'voce', 'vetro', 'feltro', 'feltro', 'soffio']), [lo, hi, ex] = REG[timbre];
+      let P; do { P = Math.round(rr(13, 44) * 100) / 100; } while (loops.some(q => Math.abs(q.P - P) < 1.7));   /* tapes that nearly match would stay in step for hours */
+      const m = pick([1, 1, 2, 2, 3]);
+      const notes = [Math.floor(rr(lo * 5, hi * 5 + ex + 1))];
+      for (let j = 1; j < m; j++) notes.push(clamp(notes[j - 1] + pick([-2, -1, 1, 1, 2]), lo * 5, hi * 5 + ex));
+      const off2 = [0]; for (let j = 1; j < m; j++) off2.push(off2[j - 1] + rr(1.5, 4.5));
+      loops.push({ timbre, P, phi: r() * P, notes, off: off2, e: v === 0 ? 0 : rr(0.05, 0.8), pan: rr(-0.7, 0.7), gain: rr(0.8, 1.1),
+                   att: rr(1.5, 3.5), hold: rr(1.5, 4), rel: rr(4, 8), dec: rr(4.5, 8), ratio: pick([2, 3.5, 1.5, 4]),
+                   vowel: pick([[730, 1090], [570, 840], [440, 1020], [300, 870]]) });
+    }
+    const slots = Math.floor((CLOSE - 10 - OPEN - 1e-9) / chordLen) + 1, jr = 1 + Math.floor(hash(k, 3) * Math.max(1, slots - 2));
+    const c = { k, sig, root, key: KEYS[root], mode, scale, base, deg, pent, sDeg, eDeg, rare, jr, prog, chordLen, drone, tex, loops };
+    cache.set(k, c); if (cache.size > 24) cache.delete(cache.keys().next().value);
+    return c;
+  }
+  /* how full the music is: thin at the edges of a chapter, fullest in the middle */
+  const intensity = (t, k) => { const u = clamp((t - k * CH) / CH, 0, 1); return 0.3 + 0.7 * 16 * u * u * (1 - u) * (1 - u); };
+  /* the level of a chapter: in over XF, out over XF while the next one comes in */
+  const env = (t, k) => { const s = k * CH, e = s + CH; return t < s ? 0 : t < s + XF ? (t - s) / XF : t < e ? 1 : t < e + XF ? 1 - (t - e) / XF : 0; };
+  /* the drone's chord at time t: opening pivot, then the mode's vamp, then the closing pivot.
+     Four voices: the root in the bass and three upper voices, each kept near its own register so common tones stay put */
+  function chordAt(k, t) {
+    const c = chapter(k), u = t - k * CH;
+    const j = u < OPEN ? -1 : u >= CLOSE ? -2 : Math.min(Math.floor((u - OPEN) / c.chordLen), Math.floor((CLOSE - 10 - OPEN - 1e-9) / c.chordLen));
+    const d = j === -1 ? c.sDeg : j === -2 ? c.eDeg : j === c.jr ? c.rare : c.prog[j % c.prog.length];
+    const rt = mod(c.deg(d), 12), third = mod(c.deg(d + 2), 12), fifth = mod(c.deg(d + 4), 12);
+    const pset = PENT.map(x => mod(c.sig + x, 12));
+    const ext = pset.includes(mod(rt + 2, 12)) ? mod(rt + 2, 12) : pset.includes(mod(rt + 9, 12)) ? mod(rt + 9, 12) : rt;   /* add9 or add6, only from the pentatonic */
+    /* while the old chapter is still fading, hold back the one note that would rub against its tonic (the new key's 3rd
+       degree, a semitone below the old tonic): the opening sounds open, and the colour arrives once the old key has gone */
+    /* and before the turn, the old key lets go of its leading tone, a semitone below the note the next key will open on */
+    const shy = mod(c.sig + 4, 12), lead = mod(c.sig + 11, 12);
+    const held = p => (j === -1 && p === shy) || (j === -2 && p === lead);
+    const raw = [third, fifth, ext], keep = raw.filter(p => !held(p));
+    const fill = [mod(rt + 7, 12), mod(c.sig + 7, 12), mod(c.sig + 2, 12), mod(c.sig + 9, 12), c.sig].filter(p => pset.includes(p) && p !== shy && p !== rt && !keep.includes(p));
+    const pcs = raw.map(p => (held(p) ? (fill.shift() ?? rt) : p)), T = [55, 60, 64];   /* a held-back note gives its place to a pentatonic one */
+    let best = null, bd = 1e9;
+    for (const o of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+      const ns = o.map((q, i) => near(pcs[q], T[i])), dist = ns.reduce((a, n, i) => a + Math.abs(n - T[i]), 0);
+      if (dist < bd) { bd = dist; best = ns; }
+    }
+    const acc = c.scale[mod(d, 7)] < MAJ[mod(d, 7)] ? '♭' : '', minor = mod(third - rt, 12) === 3;
+    return { j, d, roman: acc + (minor ? NUM[mod(d, 7)].toLowerCase() : NUM[mod(d, 7)]), notes: [34 + mod(rt - 34, 12), ...best] };
+  }
+  /* the moments a chapter's drone may change chord */
+  function chordTimes(k) {
+    const c = chapter(k), s = k * CH, out = [s + OPEN];
+    for (let j = 1; s + OPEN + j * c.chordLen < s + CLOSE - 10; j++) out.push(s + OPEN + j * c.chordLen);   /* never two changes within 10 s: each fade gets its room */
+    out.push(s + CLOSE); return out;
+  }
+  /* every note that starts in [from, to): the same list whichever way the time is cut into windows */
+  function events(from, to) {
+    const out = [];
+    for (let k = Math.floor((from - CH - XF) / CH); k <= Math.floor(to / CH); k++) {
+      const c = chapter(k), s = k * CH, last = s + CH + XF * 0.7;
+      if (last <= from || s >= to) continue;
+      c.loops.forEach((L, v) => L.off.forEach((off, j) => {
+        const o = s + L.phi + off;
+        for (let n = Math.max(0, Math.ceil((Math.max(from, s) - o) / L.P) - 1); ; n++) {
+          const t = o + n * L.P;
+          if (t >= to || t >= last) break;
+          if (t < from) continue;
+          if (hash(k, v * 16 + j, n, 7) < 0.12) continue;          // a splice that does not catch
+          if (t < s + OPEN && mod(c.pent(L.notes[j]) - c.sig, 12) === 4) continue;   // the same held-back note, on the tapes
+          const w = clamp((intensity(t, k) - L.e) / 0.15, 0, 1);
+          if (w <= 0) continue;                                    // this tape is not in yet
+          const up = hash(k, v * 16 + j, n, 9) < 0.08 ? 12 : 0;
+          out.push({ t, k, v, j, n, midi: c.pent(L.notes[j]) + up, w: w * L.gain });
+        }
+      }));
+    }
+    return out.sort((a, b) => a.t - b.t || a.k - b.k || a.v - b.v || a.j - b.j);
+  }
+  /* the real moon: mean synodic month (NASA, 29.530588 days) counted from the new moon of 2025-12-20 01:43 UT.
+     It shapes light and colour only, never a decision, so its rounding cannot split listeners apart */
+  const SYN = 29.530588 * 86400, NEW0 = Date.UTC(2025, 11, 20, 1, 43) / 1000;
+  const moon = t => { const p = (((t - NEW0) / SYN) % 1 + 1) % 1; return { p, lit: (1 - Math.cos(2 * Math.PI * p)) / 2 }; };
+  return { CH, XF, hash, rng, chapter, intensity, env, chordAt, chordTimes, events, moon };
+})();
+</script>
+
+<script>
+{
+  const { CH, XF } = SCORE;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const frac = x => ((x % 1) + 1) % 1;
+
+  /* THE INSTRUMENT: turns the score into sound on any audio context, live or offline.
+     A(w) maps a wall-clock second to the context's time. Slow modulations start at the phase the clock says. */
+  /* equal-power cross-fade curves for a drone voice at level 0.25 */
+  const IN = new Float32Array(33).map((_, i) => 0.25 * Math.sin(i / 32 * Math.PI / 2)), OUT = IN.slice().reverse();
+  function Engine(ctx, out, w0, A) {
+    const sr = ctx.sampleRate, R = SCORE.rng(20261128);
+    const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+    const F = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const O = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return o; };
+    const lfoAt = (f, w, s) => {
+      const ph = 2 * Math.PI * frac((w - s) * f), o = ctx.createOscillator();
+      o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, Math.sin(ph)]), new Float32Array([0, Math.cos(ph)]), { disableNormalization: true }));
+      o.frequency.value = f; return o;
+    };
+    /* seeded noise and a seeded room: the texture is the same for every listener too */
+    const noise = ctx.createBuffer(2, sr * 4, sr);
+    for (let c = 0; c < 2; c++) { const d = noise.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
+    const ir = ctx.createBuffer(2, sr * 7, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c); let y = 0;
+      for (let i = Math.floor(sr * 0.025); i < d.length; i++) { const t = i / sr, a = 0.32 * Math.exp(-t * 0.5) + 0.025; y += a * ((R() * 2 - 1) * Math.exp(-t * 0.6) - y); d[i] = y; }
+    }
+    /* master: tape wow, a softer top, glue */
+    const bus = G(1), wow = ctx.createDelay(0.1); wow.delayTime.value = 0.012;
+    /* kept under 2 cents at worst: felt as warmth, not heard as a slowing tape */
+    [[0.07, 0.0012], [0.19, 0.0002], [5.9, 0.000008]].forEach(([f, d]) => { const o = lfoAt(f, w0, 0), g = G(d); o.connect(g); g.connect(wow.delayTime); o.start(A(w0)); });
+    const tone = F('lowpass', 10500, 0.5), hp = F('highpass', 28, 0.5), comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.05; comp.release.value = 0.6;
+    const trim = G(0.8); bus.connect(wow); wow.connect(tone); tone.connect(hp); hp.connect(comp); comp.connect(trim); trim.connect(out);
+    const rev = ctx.createConvolver(); rev.buffer = ir; const revIn = G(1), revOut = G(0.9);
+    revIn.connect(rev); rev.connect(revOut); revOut.connect(bus);
+    /* two long echoes, left and right, darker every time round */
+    const dlyIn = G(1);
+    [[1.37, -0.75], [2.11, 0.75]].forEach(([t, p]) => {
+      const d = ctx.createDelay(3), fb = G(0.38), lp = F('lowpass', 2400), pn = ctx.createStereoPanner();
+      d.delayTime.value = t; pn.pan.value = p;
+      dlyIn.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(pn); pn.connect(bus); pn.connect(revIn);
+    });
+
+    function envelope(param, k, w) {
+      const s = k * CH; param.setValueAtTime(SCORE.env(w, k), A(w));
+      for (const [t, v] of [[s + XF, 1], [s + CH, 1], [s + CH + XF, 0]]) if (t > w) param.linearRampToValueAtTime(v, A(t));
+    }
+    /* a chapter: its drone, its weather, and the buses its tapes play into */
+    function chapterNode(k, w) {
+      const c = SCORE.chapter(k), s = k * CH, a0 = A(w), stops = [];
+      const g = G(0), gd = G(0); envelope(g.gain, k, w); envelope(gd.gain, k, w);
+      const rs = G(0.75); g.connect(bus); g.connect(rs); rs.connect(revIn);
+      const ds = G(0.3); gd.connect(ds); ds.connect(dlyIn);
+      const loopBus = G(1); loopBus.connect(g); loopBus.connect(gd);
+      const ch = SCORE.chordAt(k, w);
+      const dLP = F('lowpass', c.drone.cut * (0.55 + 0.9 * SCORE.intensity(w, k)) * (0.75 + 0.5 * SCORE.moon(w).lit), 0.6), dG = G(0.06 * c.drone.level);
+      const lfo = lfoAt(1 / c.drone.lfoP, w, s), lg = G(c.drone.cut * 0.35); lfo.connect(lg); lg.connect(dLP.frequency); lfo.start(a0); stops.push(lfo);
+      /* a drone voice never slides: when its note changes, the old one fades out while the new one fades in */
+      const voice = (i, m, at, fade) => {
+        const o1 = O('sawtooth', mtof(m)), o2 = O('sawtooth', mtof(m)), vg = G(0), ns = [o1, o2];
+        o1.detune.value = -5; o2.detune.value = 5; o1.connect(vg); o2.connect(vg); vg.connect(dLP);
+        if (i === 0) { const sb = O('sine', mtof(m - 12)), sg = G(1.4); sb.connect(sg); sg.connect(vg); ns.push(sb); }   /* the sub lives under the bass */
+        if (fade) vg.gain.setValueCurveAtTime(IN, at, fade); else vg.gain.setValueAtTime(0.25, at);
+        ns.forEach(x => { x.start(at); stops.push(x); }); return { m, vg, ns };
+      };
+      const voices = ch.notes.map((m, i) => voice(i, m, a0, 0));
+      dLP.connect(dG); dG.connect(g);
+      if (c.tex) [[-0.6, 0.3, 0.85, 1], [0.6, 2.1, 1.15, 1.31]].forEach(([p, off, fm, pm]) => {
+        const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+        const bp = F('bandpass', c.tex.f * fm, 0.8), lp = F('lowpass', 2500), tg = G(0.022 * c.tex.level), pn = ctx.createStereoPanner();
+        const sw = lfoAt(1 / (c.tex.wp * pm), w, s), swg = G(0.018 * c.tex.level);
+        pn.pan.value = p; sw.connect(swg); swg.connect(tg.gain);
+        src.connect(bp); bp.connect(lp); lp.connect(tg); tg.connect(pn); pn.connect(g);
+        src.start(a0, frac((w - s + off) / 4) * 4); sw.start(a0); stops.push(src, sw);
+      });
+      return { k, g, gd, loopBus, voices, voice, dLP, stops };
+    }
+    function updateChapter(o, from, to) {
+      const c = SCORE.chapter(o.k), s = o.k * CH;
+      for (const tc of SCORE.chordTimes(o.k)) {
+        if (tc < from || tc >= to) continue;
+        const ch = SCORE.chordAt(o.k, tc);   /* common tones stay put, the others cross-fade over four seconds */
+        ch.notes.forEach((m, i) => {
+          const old = o.voices[i]; if (old.m === m) return;
+          old.vg.gain.cancelScheduledValues(A(tc)); old.vg.gain.setValueCurveAtTime(OUT, A(tc), 4); old.ns.forEach(x => x.stop(A(tc) + 4.1));
+          o.voices[i] = o.voice(i, m, A(tc), 4);
+        });
+      }
+      for (let t = Math.ceil(from / 8) * 8; t < to; t += 8) o.dLP.frequency.setTargetAtTime(c.drone.cut * (0.55 + 0.9 * SCORE.intensity(t, o.k)) * (0.75 + 0.5 * SCORE.moon(t).lit), A(t), 3);
+    }
+    function stopChapter(o, at) { o.stops.forEach(x => { try { x.stop(at); } catch (e) {} }); }
+
+    /* one splice passing the head */
+    function note(ev, o) {
+      const L = SCORE.chapter(ev.k).loops[ev.v], t0 = A(ev.t), f = mtof(ev.midi), w = ev.w;
+      const pn = ctx.createStereoPanner(), env = G(0); pn.pan.value = L.pan; env.connect(pn); pn.connect(o.loopBus);
+      const swell = (pk, a, h, r) => { env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(pk, t0 + a); env.gain.setValueAtTime(pk, t0 + a + h); env.gain.setTargetAtTime(0, t0 + a + h, r / 3); return t0 + a + h + r * 2.5; };
+      const strike = (pk, dec) => { env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(pk, t0 + 0.008); env.gain.setTargetAtTime(0, t0 + 0.012, dec / 4); return t0 + dec * 1.6; };
+      const run = (end, ...ns) => ns.forEach(x => { x.start(t0); x.stop(end); });
+      if (L.timbre === 'voce') {
+        const o1 = O('sawtooth', f), o2 = O('sawtooth', f * 1.0035), vib = O('sine', 4.3 + L.pan), vg = G(f * 0.0012);
+        const f1 = F('bandpass', L.vowel[0], 6), f2 = F('bandpass', L.vowel[1], 8), b2 = G(0.6), mx = G(1), lp = F('lowpass', 2600, 0.5);
+        vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
+        [o1, o2].forEach(x => { x.connect(f1); x.connect(f2); }); f1.connect(mx); f2.connect(b2); b2.connect(mx); mx.connect(lp); lp.connect(env);
+        run(swell(0.5 * w, L.att, L.hold, L.rel), o1, o2, vib);
+      } else if (L.timbre === 'vetro') {
+        const car = O('sine', f), mod = O('sine', f * L.ratio), mg = G(f * 1.1);
+        mg.gain.setValueAtTime(f * 1.1, t0); mg.gain.setTargetAtTime(f * 0.04, t0, 0.5);
+        mod.connect(mg); mg.connect(car.frequency); car.connect(env);
+        run(strike(0.085 * w, L.dec), car, mod);
+      } else if (L.timbre === 'feltro') {
+        const lp = F('lowpass', Math.min(1600, f * 4), 0.5), end = strike(0.13 * w, L.dec);
+        [[1, 1], [2, 0.28], [3.01, 0.07]].forEach(([h, a]) => { const x = O('sine', f * h), xg = G(a); x.connect(xg); xg.connect(lp); run(end, x); });
+        lp.connect(env);
+        const hs = ctx.createBufferSource(), hl = F('lowpass', 1500), hg = G(0.03 * w);
+        hs.buffer = noise; hg.gain.setTargetAtTime(0, t0, 0.012); hs.connect(hl); hl.connect(hg); hg.connect(pn); hs.start(t0, frac(ev.n * 0.37) * 3.5, 0.08);
+      } else {
+        const x = O('triangle', f), nz = ctx.createBufferSource(), bp = F('bandpass', f, 14), ng = G(1.2), og = G(0.5), lp = F('lowpass', f * 3, 0.5);
+        nz.buffer = noise; nz.loop = true;
+        x.connect(og); og.connect(lp); nz.connect(bp); bp.connect(ng); ng.connect(lp); lp.connect(env);
+        const end = swell(0.12 * w, L.att * 0.5, L.hold, L.rel);
+        x.start(t0); x.stop(end); nz.start(t0, frac(ev.n * 0.53) * 3.5); nz.stop(end);
+      }
+    }
+    return { chapterNode, updateChapter, stopChapter, note };
+  }
+
+  /* schedule everything that happens in [from, to): chapters that need to exist, chord moves, notes */
+  function scheduleWindow(eng, map, from, to, onEv) {
+    for (let k = Math.floor((from - CH - XF) / CH); k <= Math.floor(to / CH); k++) {
+      const s = k * CH; if (s + CH + XF <= from || s >= to) continue;
+      if (!map.has(k)) map.set(k, eng.chapterNode(k, Math.max(from, s)));
+    }
+    for (const o of map.values()) eng.updateChapter(o, from, to);
+    for (const ev of SCORE.events(from, to)) { const o = map.get(ev.k); if (o) { eng.note(ev, o); if (onEv) onEv(ev); } }
+  }
+
+  /* offline render, for testing: the same instrument, the same score */
+  window.__render = async (T0, secs) => {
+    const sr = 44100, oc = new OfflineAudioContext(2, sr * secs, sr), A = w => w - T0, map = new Map();
+    const eng = Engine(oc, oc.destination, T0, A); let n = 0;
+    scheduleWindow(eng, map, T0, T0 + secs, () => n++);
+    const buf = await oc.startRendering(), L = buf.getChannelData(0), Rc = buf.getChannelData(1);
+    let peak = 0, sum = 0; const per = [];
+    for (let b = 0; b < secs / 10; b++) {
+      let ss = 0;
+      for (let i = b * sr * 10; i < (b + 1) * sr * 10; i++) { const v = Math.max(Math.abs(L[i]), Math.abs(Rc[i])); if (v > peak) peak = v; ss += L[i] * L[i] + Rc[i] * Rc[i]; }
+      sum += ss; per.push(+(10 * Math.log10(ss / (sr * 20) + 1e-12)).toFixed(1));
+    }
+    return { notes: n, peak: +peak.toFixed(3), rmsDb: +(10 * Math.log10(sum / (sr * secs * 2))).toFixed(1), per10s: per };
+  };
+
+  /* ---------- live ---------- */
+  const $ = id => document.getElementById(id);
+  /* outside Claude's frame, on your own https site, a few extra things switch on: offline, install, server clock, MIDI */
+  const hosted = (() => { try { return window.self === window.top && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); } catch (e) { return false; } })();
+  let ac = null, eng = null, master = null, offset = 0, horizon = 0, playing = false, worker = null, timer = null, quiet = null;
+  let shift = 0, pending = null, clockFix = 0, sleepMin = 0, sleepEnd = 0, fading = false, jumping = false, selfHash = false;
+  let midi = null, midiOuts = [], chordSent = [];
+  const chapters = new Map(), heard = [];
+  const realNow = () => Date.now() / 1000 + clockFix;          /* the world's clock, corrected from the server when hosted */
+  const vNow = () => realNow() + shift;                          /* the moment being listened to: now, or one chosen from a link */
+  const wallNow = () => (playing && ac ? ac.currentTime - (ac.outputLatency || 0) - offset : pending ?? vNow());
+
+  function retune() {
+    chapters.forEach(o => eng.stopChapter(o, ac.currentTime + 0.05)); chapters.clear(); heard.length = 0; midiPanic();
+    offset = ac.currentTime - vNow(); horizon = ac.currentTime - offset + 0.1;
+  }
+  /* going to another moment: a short dip, then the new moment rises */
+  function jump() {
+    if (!playing || !ac || jumping) { ui(); return; }
+    jumping = true; master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0, ac.currentTime, 0.12);
+    setTimeout(() => {
+      jumping = false;
+      if (playing && ac) { retune(); tick(); if (!fading) master.gain.setTargetAtTime(1, ac.currentTime + 0.05, 1.2); }
+      ui();
+    }, 700);
+  }
+  function tick() {
+    if (!playing || !ac || ac.state !== 'running' || jumping) return;
+    const drift = (ac.currentTime - vNow()) - offset;
+    if (Math.abs(drift) > 5) retune();                /* the system clock jumped: start again from it */
+    else if (Math.abs(drift) > 0.03) offset += drift;  /* the audio clock wandered: follow the system clock again */
+    const now = ac.currentTime - offset, to = now + (document.hidden ? 8 : 3);
+    if (to > horizon) {
+      if (midi) midiChords(horizon, to);
+      scheduleWindow(eng, chapters, horizon, to, ev => { heard.push(ev); if (midi) midiNote(ev); });
+      horizon = to;
+    }
+    for (const [k, o] of chapters) if ((k + 1) * CH + XF + 12 < now) { eng.stopChapter(o, ac.currentTime); o.g.disconnect(); o.gd.disconnect(); chapters.delete(k); }
+    while (heard.length && heard[0].t < now - 30) heard.shift();
+    if (sleepEnd) {                                    /* the sleep timer: the last minute fades away, then it stops */
+      const rem = sleepEnd - Date.now();
+      if (rem <= 0) { stop(); return; }
+      if (rem <= 60000 && !fading) { fading = true; master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0, ac.currentTime, 12); }
+    }
+  }
+  function silence() {
+    const n = 8000, b = new ArrayBuffer(44 + n), v = new DataView(b), s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function start() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+    ac.resume().catch(() => {});
+    try { quiet = quiet || new Audio(silence()); quiet.loop = true; quiet.play().catch(() => {}); } catch (e) {}   /* keeps phones playing with the screen off */
+    if ('mediaSession' in navigator) try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'lunazione', artist: 'ambient sempre in onda' });
+      navigator.mediaSession.setActionHandler('pause', () => playing && stop());
+      navigator.mediaSession.setActionHandler('play', () => !playing && start());
+      navigator.mediaSession.playbackState = 'playing';
+    } catch (e) {}
+    if (pending !== null) { shift = pending - realNow(); pending = null; }   /* a link to a moment starts from that moment */
+    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    master.gain.setTargetAtTime(1, ac.currentTime + 0.1, 1.5);
+    const w0 = vNow(); offset = ac.currentTime - w0;
+    eng = Engine(ac, master, w0, w => w + offset);
+    playing = true; fading = false; sleepEnd = sleepMin ? Date.now() + sleepMin * 60000 : 0;
+    retune(); tick();
+    try { worker = new Worker(URL.createObjectURL(new Blob(['let i;onmessage=e=>{clearInterval(i);if(e.data)i=setInterval(()=>postMessage(0),50)}'], { type: 'text/javascript' }))); worker.onmessage = tick; worker.postMessage(1); }
+    catch (e) { timer = setInterval(tick, 50); }
+    ui();
+  }
+  function stop() {
+    midiPanic(); playing = false; sleepEnd = 0; fading = false; jumping = false;
+    if (worker) { worker.terminate(); worker = null; } clearInterval(timer);
+    const old = ac; ac = null; chapters.clear(); heard.length = 0;
+    if (old) { master.gain.cancelScheduledValues(old.currentTime); master.gain.setTargetAtTime(0, old.currentTime, 0.5); setTimeout(() => old.close().catch(() => {}), 3000); }
+    if (quiet) quiet.pause();
+    try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+    ui();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && playing && ac && ac.state !== 'running') ac.resume().catch(() => {}); });
+  $('stage').addEventListener('click', () => (playing ? stop() : start()));
+
+  /* ---------- sleep timer ---------- */
+  function setSleep(m) {
+    sleepMin = m; sleepEnd = m && playing ? Date.now() + m * 60000 : 0;
+    if (fading && playing && ac) { fading = false; master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(1, ac.currentTime, 1.5); }
+    document.querySelectorAll('#sleep button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === m)));
+    ui();
+  }
+  $('sleep').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSleep(+b.dataset.m); });
+
+  /* ---------- moments: #m-<seconds> in the link ---------- */
+  const parseHash = () => { const m = /^#m-(\d{9,11})$/.exec(location.hash); return m ? +m[1] : null; };
+  function fromHash() {
+    if (selfHash) { selfHash = false; return; }
+    const t = parseHash();
+    if (!playing) { pending = t; shift = 0; ui(); return; }
+    const ns = t === null ? 0 : t - realNow();
+    if (Math.abs(ns - shift) < 2) return;
+    shift = ns; jump();
+  }
+  addEventListener('hashchange', fromHash);
+  const goTo = t => { const tag = t === null ? '' : 'm-' + t; if (location.hash.slice(1) !== tag) location.hash = tag; fromHash(); };
+  $('mark').addEventListener('click', () => {
+    const t = Math.floor(wallNow()), tag = 'm-' + t;
+    if (location.hash.slice(1) !== tag) { selfHash = true; location.hash = tag; }
+    const say = x => { $('markInfo').textContent = x; };
+    if (hosted && navigator.clipboard) navigator.clipboard.writeText(location.href).then(() => say('Link copiato: porta a ' + when(t) + '.'), () => say('Il link nella barra degli indirizzi ora porta a ' + when(t) + '.'));
+    else say('Il link di questa pagina ora porta a ' + when(t) + ': copialo dalla barra degli indirizzi o da Condividi.');
+  });
+  $('live').addEventListener('click', () => { pending = null; goTo(null); });
+  $('go').addEventListener('click', () => {
+    const v = $('when').value, t = v ? Math.floor(new Date(v).getTime() / 1000) : NaN;
+    if (!isFinite(t)) { $('markInfo').textContent = 'Scegli prima una data e un’ora.'; return; }
+    goTo(t);
+  });
+  { const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000); $('when').value = d.toISOString().slice(0, 16); }
+  pending = parseHash();
+
+  /* ---------- hosted only: install, offline, server clock ---------- */
+  if (hosted) {
+    [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icon-180.png']].forEach(([rel, href]) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    (async () => {   /* a phone whose clock is off by seconds would fall out of step: read the time from the site's own server */
+      const est = [];
+      for (let i = 0; i < 3; i++) try {
+        const t0 = Date.now(), r = await fetch(location.pathname + '?ora=' + t0, { method: 'HEAD', cache: 'no-store' }), t1 = Date.now(), d = r.headers.get('date');
+        if (d) est.push(Date.parse(d) / 1000 + 0.5 - (t0 + t1) / 2000);
+      } catch (e) {}
+      if (!est.length) return;
+      est.sort((a, b) => a - b); const e = est[1] ?? est[0];
+      if (Math.abs(e) > 1.5) { clockFix = e; $('clockInfo').textContent = 'L’orologio di questo dispositivo era sfasato di ' + Math.round(Math.abs(e)) + ' s: corretto.'; if (playing) jump(); }
+    })();
+  }
+
+  /* ---------- hosted only: MIDI out. Channel 1 the drone's chords, channel 2 the tapes ---------- */
+  const midiAt = t => performance.now() + (t + offset - ac.currentTime + (ac.outputLatency || 0) + (ac.baseLatency || 0)) * 1000;
+  const send = (b, ts) => midiOuts.forEach(o => { try { o.send(b, ts); } catch (e) {} });
+  function midiChords(from, to) {
+    for (let k = Math.floor(from / CH) - 1; k <= Math.floor(to / CH); k++) for (const tc of [k * CH, ...SCORE.chordTimes(k)]) {
+      if (tc < from || tc >= to) continue;
+      const ts = midiAt(tc), ns = SCORE.chordAt(k, tc).notes;
+      chordSent.forEach(n => send([0x80, n, 0], ts)); ns.forEach(n => send([0x90, n, 56], ts + 1)); chordSent = ns;
+    }
+  }
+  function midiNote(ev) { const ts = midiAt(ev.t), v = Math.max(1, Math.min(127, Math.round(40 + 60 * Math.min(1, ev.w)))); send([0x91, ev.midi, v], ts); send([0x81, ev.midi, 0], ts + 1500); }
+  function midiPanic() { if (!midiOuts.length) return; send([0xB0, 123, 0]); send([0xB1, 123, 0]); chordSent = []; }
+  if (hosted && navigator.requestMIDIAccess) {
+    $('midiBox').hidden = false;
+    $('midi').addEventListener('click', async () => {
+      if (midi) { midiPanic(); midi = null; midiOuts = []; ui(); return; }
+      try {
+        midi = await navigator.requestMIDIAccess(); midiOuts = [...midi.outputs.values()];
+        midi.onstatechange = () => { midiOuts = [...midi.outputs.values()]; ui(); };
+        if (playing && ac) { const T = wallNow(), ns = SCORE.chordAt(Math.floor(T / CH), T).notes; ns.forEach(n => send([0x90, n, 56])); chordSent = ns; }
+      } catch (e) { midi = null; $('midiInfo').textContent = 'Il browser non ha dato accesso al MIDI.'; return; }
+      ui();
+    });
+  }
+
+  /* ---------- words ---------- */
+  const TCOL = { voce: '#f0d49a', vetro: '#9fc2ec', feltro: '#d9d4ca', soffio: '#b9a9e6' }, INK = '#ece8dd', MUTE = '#99a0b0';
+  const p2 = n => String(n).padStart(2, '0');
+  const num = n => n.toLocaleString('it-IT');
+  const when = t => { const d = new Date(t * 1000), o = { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleString('it-IT', o); };
+  const phaseName = p => p < 0.03 || p > 0.97 ? 'luna nuova' : p < 0.22 ? 'falce crescente' : p < 0.28 ? 'primo quarto' : p < 0.47 ? 'gibbosa crescente'
+    : p < 0.53 ? 'luna piena' : p < 0.72 ? 'gibbosa calante' : p < 0.78 ? 'ultimo quarto' : 'falce calante';
+  function ui() {
+    const T = wallNow(), k = Math.floor(T / CH), into = T - k * CH, c = SCORE.chapter(k), ch = SCORE.chordAt(k, T), I = SCORE.intensity(T, k);
+    $('clk').textContent = p2(Math.floor(into / 60)) + ':' + p2(Math.floor(into % 60));
+    $('chap').textContent = 'capitolo ' + num(k) + ', di 20 minuti';
+    $('stage').setAttribute('aria-pressed', playing ? 'true' : 'false');
+    $('stage').setAttribute('aria-label', playing ? 'Smetti di ascoltare' : 'Ascolta');
+    $('cA').textContent = playing ? c.key + ' ' + c.mode : 'ascolta';
+    $('cB').textContent = playing ? 'accordo ' + ch.roman + ', tocca per uscire' : (pending !== null ? 'in onda allora: ' : 'in onda ora: ') + c.key + ' ' + c.mode;
+    $('key').textContent = c.key + ' ' + c.mode;
+    const mo = SCORE.moon(T), mn = phaseName(mo.p);
+    $('meta').textContent = 'Accordo ' + ch.roman + ', pienezza ' + Math.round(I * 100) + '%. ' + mn.charAt(0).toUpperCase() + mn.slice(1) + ', illuminata al ' + Math.round(mo.lit * 100) + '%. ' + c.loops.length + ' nastri in questo capitolo' + (c.tex ? ', con vento.' : '.');
+    $('tapes').innerHTML = c.loops.map((L, v) => ({ L, v })).sort((a, b) => a.L.P - b.L.P).map(({ L }) => {
+      const on = I > L.e;
+      return '<li class="' + (on ? '' : 'off') + '"><span class="dot" style="background:' + TCOL[L.timbre] + '"></span><span>' + L.timbre + ', ' +
+        L.notes.length + (L.notes.length > 1 ? ' note' : ' nota') + '</span><span class="p">' + L.P.toFixed(2).replace('.', ',') + ' s</span><span class="s">' + (on ? 'suona' : 'in attesa') + '</span></li>';
+    }).join('');
+    const away = playing ? Math.abs(shift) >= 2 : pending !== null;
+    $('moment').textContent = !away ? 'In diretta.' : playing ? 'Stai ascoltando ' + when(T) + '.' : 'Il link porta a ' + when(pending) + ': premi ascolta.';
+    $('live').hidden = !away;
+    $('sleepInfo').textContent = !sleepMin ? 'Resta accesa finché non la spegni.' : playing && sleepEnd ? 'Si spegne tra ' + Math.max(1, Math.ceil((sleepEnd - Date.now()) / 60000)) + ' min, sfumando nell’ultimo.' : 'Si spegnerà ' + sleepMin + ' minuti dopo che premi ascolta.';
+    if (!$('midiBox').hidden) {
+      $('midi').textContent = midi ? 'Spegni l’uscita MIDI' : 'Attiva l’uscita MIDI';
+      if (midi) $('midiInfo').textContent = midiOuts.length ? 'Invio a ' + midiOuts.length + (midiOuts.length > 1 ? ' uscite' : ' uscita') + ': accordi sul canale 1, nastri sul canale 2.' : 'Nessuna uscita MIDI collegata.';
+    }
+  }
+  setInterval(ui, 500);
+
+  /* ---------- the reel ---------- */
+  const cv = $('reel'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0;
+  const resize = () => { const d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); };
+  const ro = new ResizeObserver(resize); ro.observe(cv);
+  function draw() {
+    const T = wallNow(), cx = W / 2, cy = H / 2 + 6, Rmax = Math.min(W, H) * 0.45, Rmin = Math.max(Rmax * 0.4, 96);
+    g.clearRect(0, 0, W, H);
+    const k = Math.floor(T / CH), shown = [k]; if (T - k * CH < XF) shown.unshift(k - 1);
+    const dim = playing ? 1 : 0.6;
+    for (const kk of shown) {
+      const c = SCORE.chapter(kk), a = SCORE.env(T, kk) * dim, s = kk * CH, I = SCORE.intensity(T, kk);
+      /* the drone: a glow that breathes with its filter */
+      const br = 0.5 + 0.5 * Math.sin(2 * Math.PI * (T - s) / c.drone.lfoP), gr = g.createRadialGradient(cx, cy, 0, cx, cy, Rmin * 1.05);
+      gr.addColorStop(0, 'rgba(236,232,221,' + (a * (0.05 + 0.08 * br * I)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(236,232,221,0)');
+      g.globalAlpha = 1; g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, Rmin * 1.05, 0, 7); g.fill();
+      const order = c.loops.map((L, v) => v).sort((x, y) => c.loops[x].P - c.loops[y].P);
+      order.forEach((v, rank) => {
+        const L = c.loops[v], r = Rmin + (Rmax - Rmin) * (order.length > 1 ? rank / (order.length - 1) : 0.5), on = I > L.e, col = TCOL[L.timbre];
+        let glow = 0;
+        for (const ev of heard) if (ev.k === kk && ev.v === v && ev.t <= T) glow = Math.max(glow, Math.exp(-(T - ev.t) / ((L.timbre === 'voce' || L.timbre === 'soffio') ? L.rel : L.dec * 0.5)));
+        g.setLineDash(on ? [] : [2, 7]); g.lineWidth = 1 + 1.6 * glow;
+        g.strokeStyle = on ? col : MUTE; g.globalAlpha = a * ((on ? 0.38 : 0.2) + 0.5 * glow);
+        g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.setLineDash([]);
+        /* the splices: where on the tape the notes are */
+        L.off.forEach(off => {
+          const ang = -Math.PI / 2 + 2 * Math.PI * frac((T - s - L.phi - off) / L.P), x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
+          g.globalAlpha = a * (on ? 1 : 0.45); g.strokeStyle = on ? col : MUTE; g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x - 6 * Math.cos(ang), y - 6 * Math.sin(ang)); g.lineTo(x + 6 * Math.cos(ang), y + 6 * Math.sin(ang)); g.stroke();
+        });
+        for (const ev of heard) if (ev.k === kk && ev.v === v && ev.t <= T && T - ev.t < 4) {
+          const age = T - ev.t; g.globalAlpha = a * 0.8 * (1 - age / 4); g.strokeStyle = col; g.lineWidth = 1.2;
+          g.beginPath(); g.arc(cx, cy - r, still ? 8 : 5 + age * 16, 0, 7); g.stroke();
+        }
+      });
+    }
+    /* tonight's moon, behind the words: lit limb on the right while it waxes, on the left while it wanes */
+    { const { p } = SCORE.moon(T), r = Rmin * 0.62, kc = Math.cos(2 * Math.PI * p), wax = p < 0.5;
+      g.globalAlpha = 0.04; g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+      g.globalAlpha = 0.09 * dim + 0.03; g.beginPath();
+      if (wax) g.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2); else g.arc(cx, cy, r, Math.PI / 2, Math.PI * 1.5);
+      g.ellipse(cx, cy, r * Math.abs(kc), r, 0, wax ? Math.PI / 2 : -Math.PI / 2, wax ? -Math.PI / 2 : Math.PI / 2, kc > 0); g.fill();
+      g.globalAlpha = 0.25; g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
+    /* the read head at twelve o'clock */
+    g.globalAlpha = 0.5 * dim + 0.2; g.strokeStyle = INK; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, cy - Rmin * 0.8); g.lineTo(cx, cy - Rmax - 14); g.stroke();
+    g.fillStyle = INK; g.beginPath(); g.moveTo(cx - 5, cy - Rmax - 22); g.lineTo(cx + 5, cy - Rmax - 22); g.lineTo(cx, cy - Rmax - 14); g.fill();
+    g.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  resize(); ui(); requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>

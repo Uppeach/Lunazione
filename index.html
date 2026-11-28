@@ -319,7 +319,7 @@ var SCORE = (() => {
   const P = JSON.parse(JSON.stringify(DEFAULTS));
   let forceWeather = '';   /* the lab can force a weather; empty means the score decides */
   /* the recordings: fetched once when the page opens, decoded into each audio context. If one cannot load, its chapters fall back to the wind */
-  const BEDFILES = { pioggia: 'pioggia.m4a' }, bedBytes = {};
+  const BEDFILES = { pioggia: 'pioggia.mp4' }, bedBytes = {};
   for (const n in BEDFILES) bedBytes[n] = fetch(BEDFILES[n]).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   async function loadBeds(ctx, eng) {
     await Promise.all(Object.keys(BEDFILES).map(async n => {

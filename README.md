@@ -25,7 +25,7 @@ Una radio con un solo programma: chi la ascolta nello stesso momento sente le st
 |---|---|
 | `index.html` | tutta la radio: partitura, suono, grafica |
 | `sw.js` | tiene una copia della pagina per l'ascolto offline |
-| `pioggia.m4a` | il letto sonoro di pioggia e uccelli (AAC 96 kbps, loop di 5 minuti senza giunture) |
+| `pioggia.mp4` | il letto sonoro di pioggia e uccelli (AAC 96 kbps, loop di 5 minuti senza giunture) |
 | `manifest.webmanifest`, `icon-*.png` | nome e icona quando la installi sul telefono |
 
 Ispirato a [etere](https://github.com/phonk/etere) di Alessandro Bonino.

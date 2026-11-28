@@ -308,13 +308,13 @@ var SCORE = (() => {
   /* THE SOUND'S SETTINGS. These defaults are the radio everyone hears; the lab (#laboratorio) moves them live in one tab only */
   const DEFAULTS = {
     voce: { level: 0.9, att: 1, rel: 1, vib: 0.0012, det: 0.0035, tone: 2600 },
-    vetro: { level: 1, dec: 1.1, index: 0.75, indexDecay: 0.5 },
+    vetro: { level: 1, dec: 1.1, index: 0.7, indexDecay: 0.5 },
     feltro: { level: 1, dec: 1, tone: 1450, hammer: 0.03, harm: 1 },
     soffio: { level: 0.95, breath: 1.5, tone: 3.1, att: 1.4 },
     drone: { level: 0.06, bright: 1, move: 0.39, det: 5, sub: 1.4, fade: 4.5 },
     vento: { level: 1, swell: 1, freq: 1.2 },
     pioggia: { level: 1, hp: 250, tone: 9000, rev: 0.15 },
-    spazio: { rev: 0.75, delay: 0.35, fb: 0.38, wow: 0.45, tone: 6000, out: 0.8 }
+    spazio: { rev: 0.8, delay: 0.4, fb: 0.38, wow: 0.45, tone: 8000, out: 0.8 }
   };
   const P = JSON.parse(JSON.stringify(DEFAULTS));
   let forceWeather = '';   /* the lab can force a weather; empty means the score decides */

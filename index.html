@@ -55,6 +55,22 @@ input[type=datetime-local]{font:inherit;font-size:16px;color:var(--ink);backgrou
 .status{width:100%;font-size:14px;color:var(--mute)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:760px){.controls{grid-template-columns:minmax(0,1fr)}}
+.lab{margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+.lab h2{margin-bottom:6px}
+.labbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.labbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.labbar select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-top:16px}
+.card{background:var(--panel);border-radius:10px;padding:14px 16px 16px}
+.card header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.card h3{display:flex;align-items:center;gap:8px;margin:0;font-size:17px}
+.card .dot{width:10px;height:10px;border-radius:50%}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;margin-top:10px;font-size:15px}
+.sl output{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--gold);margin:0}
+.labbar .btn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.sl.moved span::after{content:" \2022";color:var(--gold)}
+#labOut{width:100%;min-height:88px;margin-top:12px;font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
 @media(max-width:760px){.band{grid-template-columns:minmax(0,1fr)}.stage{height:min(62vh,calc(100vw + 40px));min-height:300px}}
 @media(max-width:600px){header{align-items:flex-start;flex-direction:column;gap:8px}.clock{text-align:left}}
 @media(prefers-reduced-motion:reduce){.stage{scroll-behavior:auto}}
@@ -100,6 +116,24 @@ input[type=datetime-local]{font:inherit;font-size:16px;color:var(--ink);backgrou
       <button type="button" class="btn" id="midi">Attiva l'uscita MIDI</button>
       <span class="status" id="midiInfo">Manda accordi e note ai tuoi synth, per suonare sopra restando in tonalità.</span>
     </div>
+  </section>
+
+  <section class="lab" id="lab" hidden aria-label="Laboratorio">
+    <h2>Laboratorio</h2>
+    <p class="sub">Muovi i cursori mentre la radio suona: cambiano solo qui, in questa scheda. I pallini dorati segnano cosa hai cambiato. Quando ti piace, copia le impostazioni e mandamele.</p>
+    <div class="labbar">
+      <button type="button" class="btn" id="m-drone" aria-pressed="true">drone</button>
+      <button type="button" class="btn" id="m-nastri" aria-pressed="true">nastri</button>
+      <button type="button" class="btn" id="m-vento" aria-pressed="true">vento</button>
+      <span class="sep" aria-hidden="true"></span>
+      <label><span class="vh">Tonalità delle prove</span><select id="tryKey"></select></label>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" class="btn" id="labCopy">Copia le impostazioni</button>
+      <button type="button" class="btn" id="labReset">Torna ai valori della radio</button>
+    </div>
+    <span class="status" id="labInfo">I tre pulsanti accendono e spengono drone, nastri e vento, per ascoltarli da soli.</span>
+    <textarea id="labOut" readonly hidden aria-label="Impostazioni da copiare"></textarea>
+    <div class="cards" id="cards"></div>
   </section>
 
   <section class="band">
@@ -263,6 +297,17 @@ var SCORE = (() => {
 
   /* THE INSTRUMENT: turns the score into sound on any audio context, live or offline.
      A(w) maps a wall-clock second to the context's time. Slow modulations start at the phase the clock says. */
+  /* THE SOUND'S SETTINGS. These defaults are the radio everyone hears; the lab (#laboratorio) moves them live in one tab only */
+  const DEFAULTS = {
+    voce: { level: 1, att: 1, rel: 1, vib: 0.0012, det: 0.0035, tone: 2600 },
+    vetro: { level: 1, dec: 1, index: 1.1, indexDecay: 0.5 },
+    feltro: { level: 1, dec: 1, tone: 1600, hammer: 0.03, harm: 1 },
+    soffio: { level: 1, breath: 1.2, tone: 3, att: 1 },
+    drone: { level: 0.06, bright: 1, move: 0.35, det: 5, sub: 1.4, fade: 4 },
+    vento: { level: 1, swell: 1, freq: 1 },
+    spazio: { rev: 0.75, delay: 0.3, fb: 0.38, wow: 1, tone: 10500, out: 0.8 }
+  };
+  const P = JSON.parse(JSON.stringify(DEFAULTS));
   /* equal-power cross-fade curves for a drone voice at level 0.25 */
   const IN = new Float32Array(33).map((_, i) => 0.25 * Math.sin(i / 32 * Math.PI / 2)), OUT = IN.slice().reverse();
   function Engine(ctx, out, w0, A) {
@@ -275,6 +320,7 @@ var SCORE = (() => {
       o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, Math.sin(ph)]), new Float32Array([0, Math.cos(ph)]), { disableNormalization: true }));
       o.frequency.value = f; return o;
     };
+    const now = () => ctx.currentTime;
     /* seeded noise and a seeded room: the texture is the same for every listener too */
     const noise = ctx.createBuffer(2, sr * 4, sr);
     for (let c = 0; c < 2; c++) { const d = noise.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
@@ -285,103 +331,128 @@ var SCORE = (() => {
     }
     /* master: tape wow, a softer top, glue */
     const bus = G(1), wow = ctx.createDelay(0.1); wow.delayTime.value = 0.012;
-    /* kept under 2 cents at worst: felt as warmth, not heard as a slowing tape */
-    [[0.07, 0.0012], [0.19, 0.0002], [5.9, 0.000008]].forEach(([f, d]) => { const o = lfoAt(f, w0, 0), g = G(d); o.connect(g); g.connect(wow.delayTime); o.start(A(w0)); });
+    /* at the default depth, under 2 cents at worst: felt as warmth, not heard as a slowing tape */
+    const wows = [[0.07, 0.0012], [0.19, 0.0002], [5.9, 0.000008]].map(([f, d]) => { const o = lfoAt(f, w0, 0), g = G(d); o.connect(g); g.connect(wow.delayTime); o.start(A(w0)); return [g, d]; });
     const tone = F('lowpass', 10500, 0.5), hp = F('highpass', 28, 0.5), comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.05; comp.release.value = 0.6;
     const trim = G(0.8); bus.connect(wow); wow.connect(tone); tone.connect(hp); hp.connect(comp); comp.connect(trim); trim.connect(out);
-    const rev = ctx.createConvolver(); rev.buffer = ir; const revIn = G(1), revOut = G(0.9);
-    revIn.connect(rev); rev.connect(revOut); revOut.connect(bus);
+    const rev = ctx.createConvolver(); rev.buffer = ir; const revIn = G(1), revOut = G(0.9), revSend = G(0.75);
+    revIn.connect(rev); rev.connect(revOut); revOut.connect(bus); revSend.connect(revIn);
     /* two long echoes, left and right, darker every time round */
-    const dlyIn = G(1);
+    const dlyIn = G(1), dlySend = G(0.3), fbs = []; dlySend.connect(dlyIn);
     [[1.37, -0.75], [2.11, 0.75]].forEach(([t, p]) => {
       const d = ctx.createDelay(3), fb = G(0.38), lp = F('lowpass', 2400), pn = ctx.createStereoPanner();
-      d.delayTime.value = t; pn.pan.value = p;
+      d.delayTime.value = t; pn.pan.value = p; fbs.push(fb);
       dlyIn.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(pn); pn.connect(bus); pn.connect(revIn);
     });
+    function setSpace() {
+      const S = P.spazio, t = now();
+      revSend.gain.setTargetAtTime(S.rev, t, 0.05); dlySend.gain.setTargetAtTime(S.delay, t, 0.05);
+      fbs.forEach(g => g.gain.setTargetAtTime(Math.min(S.fb, 0.85), t, 0.05));
+      wows.forEach(([g, d]) => g.gain.setTargetAtTime(d * S.wow, t, 0.05));
+      tone.frequency.setTargetAtTime(S.tone, t, 0.05); trim.gain.setTargetAtTime(S.out, t, 0.05);
+    }
+    setSpace();
 
     function envelope(param, k, w) {
       const s = k * CH; param.setValueAtTime(SCORE.env(w, k), A(w));
       for (const [t, v] of [[s + XF, 1], [s + CH, 1], [s + CH + XF, 0]]) if (t > w) param.linearRampToValueAtTime(v, A(t));
     }
+    const droneCut = (c, k, t) => c.drone.cut * (0.55 + 0.9 * SCORE.intensity(t, k)) * (0.75 + 0.5 * SCORE.moon(t).lit) * P.drone.bright;
     /* a chapter: its drone, its weather, and the buses its tapes play into */
     function chapterNode(k, w) {
       const c = SCORE.chapter(k), s = k * CH, a0 = A(w), stops = [];
       const g = G(0), gd = G(0); envelope(g.gain, k, w); envelope(gd.gain, k, w);
-      const rs = G(0.75); g.connect(bus); g.connect(rs); rs.connect(revIn);
-      const ds = G(0.3); gd.connect(ds); ds.connect(dlyIn);
+      g.connect(bus); g.connect(revSend); gd.connect(dlySend);
       const loopBus = G(1); loopBus.connect(g); loopBus.connect(gd);
       const ch = SCORE.chordAt(k, w);
-      const dLP = F('lowpass', c.drone.cut * (0.55 + 0.9 * SCORE.intensity(w, k)) * (0.75 + 0.5 * SCORE.moon(w).lit), 0.6), dG = G(0.06 * c.drone.level);
-      const lfo = lfoAt(1 / c.drone.lfoP, w, s), lg = G(c.drone.cut * 0.35); lfo.connect(lg); lg.connect(dLP.frequency); lfo.start(a0); stops.push(lfo);
+      const dLP = F('lowpass', droneCut(c, k, w), 0.6), dG = G(P.drone.level * c.drone.level), dMute = G(1);
+      const lfo = lfoAt(1 / c.drone.lfoP, w, s), lg = G(c.drone.cut * P.drone.move); lfo.connect(lg); lg.connect(dLP.frequency); lfo.start(a0); stops.push(lfo);
       /* a drone voice never slides: when its note changes, the old one fades out while the new one fades in */
       const voice = (i, m, at, fade) => {
-        const o1 = O('sawtooth', mtof(m)), o2 = O('sawtooth', mtof(m)), vg = G(0), ns = [o1, o2];
-        o1.detune.value = -5; o2.detune.value = 5; o1.connect(vg); o2.connect(vg); vg.connect(dLP);
-        if (i === 0) { const sb = O('sine', mtof(m - 12)), sg = G(1.4); sb.connect(sg); sg.connect(vg); ns.push(sb); }   /* the sub lives under the bass */
+        const o1 = O('sawtooth', mtof(m)), o2 = O('sawtooth', mtof(m)), vg = G(0), ns = [o1, o2]; let sg = null;
+        o1.detune.value = -P.drone.det; o2.detune.value = P.drone.det; o1.connect(vg); o2.connect(vg); vg.connect(dLP);
+        if (i === 0) { const sb = O('sine', mtof(m - 12)); sg = G(P.drone.sub); sb.connect(sg); sg.connect(vg); ns.push(sb); }   /* the sub lives under the bass */
         if (fade) vg.gain.setValueCurveAtTime(IN, at, fade); else vg.gain.setValueAtTime(0.25, at);
-        ns.forEach(x => { x.start(at); stops.push(x); }); return { m, vg, ns };
+        ns.forEach(x => { x.start(at); stops.push(x); }); return { m, vg, ns, sg };
       };
       const voices = ch.notes.map((m, i) => voice(i, m, a0, 0));
-      dLP.connect(dG); dG.connect(g);
+      dLP.connect(dG); dG.connect(dMute); dMute.connect(g);
+      const tMute = G(1), tex = []; tMute.connect(g);
       if (c.tex) [[-0.6, 0.3, 0.85, 1], [0.6, 2.1, 1.15, 1.31]].forEach(([p, off, fm, pm]) => {
         const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
-        const bp = F('bandpass', c.tex.f * fm, 0.8), lp = F('lowpass', 2500), tg = G(0.022 * c.tex.level), pn = ctx.createStereoPanner();
-        const sw = lfoAt(1 / (c.tex.wp * pm), w, s), swg = G(0.018 * c.tex.level);
+        const bp = F('bandpass', c.tex.f * fm * P.vento.freq, 0.8), lp = F('lowpass', 2500), tg = G(0.022 * c.tex.level * P.vento.level), pn = ctx.createStereoPanner();
+        const sw = lfoAt(1 / (c.tex.wp * pm), w, s), swg = G(0.018 * c.tex.level * P.vento.level * P.vento.swell);
         pn.pan.value = p; sw.connect(swg); swg.connect(tg.gain);
-        src.connect(bp); bp.connect(lp); lp.connect(tg); tg.connect(pn); pn.connect(g);
-        src.start(a0, frac((w - s + off) / 4) * 4); sw.start(a0); stops.push(src, sw);
+        src.connect(bp); bp.connect(lp); lp.connect(tg); tg.connect(pn); pn.connect(tMute);
+        src.start(a0, frac((w - s + off) / 4) * 4); sw.start(a0); stops.push(src, sw); tex.push({ bp, tg, swg, fm });
       });
-      return { k, g, gd, loopBus, voices, voice, dLP, stops };
+      return { k, g, gd, loopBus, voices, voice, dLP, dG, dMute, lg, tMute, tex, stops };
+    }
+    /* the lab moved a drone or wind setting: bring a sounding chapter in line at once */
+    function applyLive(o, w) {
+      const c = SCORE.chapter(o.k), t = now();
+      o.dG.gain.setTargetAtTime(P.drone.level * c.drone.level, t, 0.1);
+      o.lg.gain.setTargetAtTime(c.drone.cut * P.drone.move, t, 0.1);
+      o.dLP.frequency.setTargetAtTime(droneCut(c, o.k, w), t, 0.3);
+      o.voices.forEach(v => { v.ns[0].detune.setTargetAtTime(-P.drone.det, t, 0.1); v.ns[1].detune.setTargetAtTime(P.drone.det, t, 0.1); if (v.sg) v.sg.gain.setTargetAtTime(P.drone.sub, t, 0.1); });
+      if (c.tex) o.tex.forEach(x => {
+        x.tg.gain.setTargetAtTime(0.022 * c.tex.level * P.vento.level, t, 0.1);
+        x.swg.gain.setTargetAtTime(0.018 * c.tex.level * P.vento.level * P.vento.swell, t, 0.1);
+        x.bp.frequency.setTargetAtTime(c.tex.f * x.fm * P.vento.freq, t, 0.1);
+      });
     }
     function updateChapter(o, from, to) {
-      const c = SCORE.chapter(o.k), s = o.k * CH;
+      const c = SCORE.chapter(o.k), fade = Math.min(8, Math.max(0.5, P.drone.fade));
       for (const tc of SCORE.chordTimes(o.k)) {
         if (tc < from || tc >= to) continue;
-        const ch = SCORE.chordAt(o.k, tc);   /* common tones stay put, the others cross-fade over four seconds */
+        const ch = SCORE.chordAt(o.k, tc);   /* common tones stay put, the others cross-fade */
         ch.notes.forEach((m, i) => {
           const old = o.voices[i]; if (old.m === m) return;
-          old.vg.gain.cancelScheduledValues(A(tc)); old.vg.gain.setValueCurveAtTime(OUT, A(tc), 4); old.ns.forEach(x => x.stop(A(tc) + 4.1));
-          o.voices[i] = o.voice(i, m, A(tc), 4);
+          old.vg.gain.cancelScheduledValues(A(tc)); old.vg.gain.setValueCurveAtTime(OUT, A(tc), fade); old.ns.forEach(x => x.stop(A(tc) + fade + 0.1));
+          o.voices[i] = o.voice(i, m, A(tc), fade);
         });
       }
-      for (let t = Math.ceil(from / 8) * 8; t < to; t += 8) o.dLP.frequency.setTargetAtTime(c.drone.cut * (0.55 + 0.9 * SCORE.intensity(t, o.k)) * (0.75 + 0.5 * SCORE.moon(t).lit), A(t), 3);
+      for (let t = Math.ceil(from / 8) * 8; t < to; t += 8) o.dLP.frequency.setTargetAtTime(droneCut(c, o.k, t), A(t), 3);
     }
     function stopChapter(o, at) { o.stops.forEach(x => { try { x.stop(at); } catch (e) {} }); }
+    /* a bus for trying a timbre on its own, wired like a chapter at full level */
+    let aud = null;
+    function auditionBus() { if (!aud) { const lb = G(1), gd = G(1); lb.connect(bus); lb.connect(revSend); lb.connect(gd); gd.connect(dlySend); aud = { loopBus: lb }; } return aud; }
 
-    /* one splice passing the head */
-    function note(ev, o) {
-      const L = SCORE.chapter(ev.k).loops[ev.v], t0 = A(ev.t), f = mtof(ev.midi), w = ev.w;
+    /* one splice passing the head. L is the tape; the lab passes its own */
+    function note(ev, o, Lx) {
+      const L = Lx || SCORE.chapter(ev.k).loops[ev.v], t0 = A(ev.t), f = mtof(ev.midi), w = ev.w;
       const pn = ctx.createStereoPanner(), env = G(0); pn.pan.value = L.pan; env.connect(pn); pn.connect(o.loopBus);
       const swell = (pk, a, h, r) => { env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(pk, t0 + a); env.gain.setValueAtTime(pk, t0 + a + h); env.gain.setTargetAtTime(0, t0 + a + h, r / 3); return t0 + a + h + r * 2.5; };
       const strike = (pk, dec) => { env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(pk, t0 + 0.008); env.gain.setTargetAtTime(0, t0 + 0.012, dec / 4); return t0 + dec * 1.6; };
       const run = (end, ...ns) => ns.forEach(x => { x.start(t0); x.stop(end); });
       if (L.timbre === 'voce') {
-        const o1 = O('sawtooth', f), o2 = O('sawtooth', f * 1.0035), vib = O('sine', 4.3 + L.pan), vg = G(f * 0.0012);
-        const f1 = F('bandpass', L.vowel[0], 6), f2 = F('bandpass', L.vowel[1], 8), b2 = G(0.6), mx = G(1), lp = F('lowpass', 2600, 0.5);
+        const V = P.voce, o1 = O('sawtooth', f), o2 = O('sawtooth', f * (1 + V.det)), vib = O('sine', 4.3 + L.pan), vg = G(f * V.vib);
+        const f1 = F('bandpass', L.vowel[0], 6), f2 = F('bandpass', L.vowel[1], 8), b2 = G(0.6), mx = G(1), lp = F('lowpass', V.tone, 0.5);
         vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
         [o1, o2].forEach(x => { x.connect(f1); x.connect(f2); }); f1.connect(mx); f2.connect(b2); b2.connect(mx); mx.connect(lp); lp.connect(env);
-        run(swell(0.5 * w, L.att, L.hold, L.rel), o1, o2, vib);
+        run(swell(0.5 * w * V.level, L.att * V.att, L.hold, L.rel * V.rel), o1, o2, vib);
       } else if (L.timbre === 'vetro') {
-        const car = O('sine', f), mod = O('sine', f * L.ratio), mg = G(f * 1.1);
-        mg.gain.setValueAtTime(f * 1.1, t0); mg.gain.setTargetAtTime(f * 0.04, t0, 0.5);
+        const V = P.vetro, car = O('sine', f), mod = O('sine', f * L.ratio), mg = G(f * V.index);
+        mg.gain.setValueAtTime(f * V.index, t0); mg.gain.setTargetAtTime(f * 0.04, t0, V.indexDecay);
         mod.connect(mg); mg.connect(car.frequency); car.connect(env);
-        run(strike(0.085 * w, L.dec), car, mod);
+        run(strike(0.085 * w * V.level, L.dec * V.dec), car, mod);
       } else if (L.timbre === 'feltro') {
-        const lp = F('lowpass', Math.min(1600, f * 4), 0.5), end = strike(0.13 * w, L.dec);
-        [[1, 1], [2, 0.28], [3.01, 0.07]].forEach(([h, a]) => { const x = O('sine', f * h), xg = G(a); x.connect(xg); xg.connect(lp); run(end, x); });
+        const V = P.feltro, lp = F('lowpass', Math.min(V.tone, f * 4), 0.5), end = strike(0.13 * w * V.level, L.dec * V.dec);
+        [[1, 1], [2, 0.28 * V.harm], [3.01, 0.07 * V.harm]].forEach(([h, a]) => { const x = O('sine', f * h), xg = G(a); x.connect(xg); xg.connect(lp); run(end, x); });
         lp.connect(env);
-        const hs = ctx.createBufferSource(), hl = F('lowpass', 1500), hg = G(0.03 * w);
+        const hs = ctx.createBufferSource(), hl = F('lowpass', 1500), hg = G(V.hammer * w);
         hs.buffer = noise; hg.gain.setTargetAtTime(0, t0, 0.012); hs.connect(hl); hl.connect(hg); hg.connect(pn); hs.start(t0, frac(ev.n * 0.37) * 3.5, 0.08);
       } else {
-        const x = O('triangle', f), nz = ctx.createBufferSource(), bp = F('bandpass', f, 14), ng = G(1.2), og = G(0.5), lp = F('lowpass', f * 3, 0.5);
+        const V = P.soffio, x = O('triangle', f), nz = ctx.createBufferSource(), bp = F('bandpass', f, 14), ng = G(V.breath), og = G(0.5), lp = F('lowpass', f * V.tone, 0.5);
         nz.buffer = noise; nz.loop = true;
         x.connect(og); og.connect(lp); nz.connect(bp); bp.connect(ng); ng.connect(lp); lp.connect(env);
-        const end = swell(0.12 * w, L.att * 0.5, L.hold, L.rel);
+        const end = swell(0.12 * w * V.level, L.att * 0.5 * V.att, L.hold, L.rel);
         x.start(t0); x.stop(end); nz.start(t0, frac(ev.n * 0.53) * 3.5); nz.stop(end);
       }
     }
-    return { chapterNode, updateChapter, stopChapter, note };
+    return { chapterNode, updateChapter, stopChapter, note, applyLive, setSpace, auditionBus };
   }
 
   /* schedule everything that happens in [from, to): chapters that need to exist, chord moves, notes */
@@ -445,6 +516,7 @@ var SCORE = (() => {
       if (midi) midiChords(horizon, to);
       scheduleWindow(eng, chapters, horizon, to, ev => { heard.push(ev); if (midi) midiNote(ev); });
       horizon = to;
+      if (labOn) applyMutes();
     }
     for (const [k, o] of chapters) if ((k + 1) * CH + XF + 12 < now) { eng.stopChapter(o, ac.currentTime); o.g.disconnect(); o.gd.disconnect(); chapters.delete(k); }
     while (heard.length && heard[0].t < now - 30) heard.shift();
@@ -508,6 +580,7 @@ var SCORE = (() => {
   const parseHash = () => { const m = /^#m-(\d{9,11})$/.exec(location.hash); return m ? +m[1] : null; };
   function fromHash() {
     if (selfHash) { selfHash = false; return; }
+    if (location.hash === '#laboratorio') return;
     const t = parseHash();
     if (!playing) { pending = t; shift = 0; ui(); return; }
     const ns = t === null ? 0 : t - realNow();
@@ -606,6 +679,74 @@ var SCORE = (() => {
     }
   }
   setInterval(ui, 500);
+
+  /* ---------- the lab: #laboratorio ---------- */
+  const cents = v => (1200 * Math.log2(1 + v)).toFixed(1) + ' cent';
+  const FMT = { x: v => v.toFixed(2) + '×', hz: v => Math.round(v) + ' Hz', c: cents, s: v => v.toFixed(1) + ' s', n: v => v.toFixed(2), dc: v => v.toFixed(0) + ' cent', w: v => '≈' + (1.84 * v).toFixed(1) + ' cent' };
+  const SPEC = [
+    ['voce', 'Voce', true, [['level', 'volume', 0, 2, 0.05, 'x'], ['att', 'attacco', 0.3, 3, 0.05, 'x'], ['rel', 'coda', 0.3, 2.5, 0.05, 'x'], ['vib', 'vibrato', 0, 0.004, 0.0001, 'c'], ['det', 'coro', 0, 0.01, 0.0001, 'c'], ['tone', 'tono', 800, 6000, 50, 'hz']]],
+    ['vetro', 'Vetro', true, [['level', 'volume', 0, 2, 0.05, 'x'], ['dec', 'durata', 0.3, 2.5, 0.05, 'x'], ['index', 'brillantezza dell’attacco', 0, 3, 0.05, 'n'], ['indexDecay', 'quanto resta brillante', 0.1, 2, 0.05, 's']]],
+    ['feltro', 'Feltro', true, [['level', 'volume', 0, 2, 0.05, 'x'], ['dec', 'durata', 0.3, 2.5, 0.05, 'x'], ['tone', 'tono', 500, 4000, 50, 'hz'], ['hammer', 'martelletto', 0, 0.1, 0.005, 'n'], ['harm', 'armonici', 0, 2, 0.05, 'x']]],
+    ['soffio', 'Soffio', true, [['level', 'volume', 0, 2, 0.05, 'x'], ['breath', 'aria', 0, 3, 0.05, 'n'], ['tone', 'apertura', 1, 6, 0.1, 'x'], ['att', 'attacco', 0.3, 3, 0.05, 'x']]],
+    ['drone', 'Drone', false, [['level', 'volume', 0, 0.15, 0.005, 'n'], ['bright', 'luminosità', 0.3, 2.5, 0.05, 'x'], ['move', 'movimento del filtro', 0, 0.8, 0.01, 'n'], ['det', 'battimento', 0, 20, 0.5, 'dc'], ['sub', 'sub', 0, 3, 0.05, 'n'], ['fade', 'dissolvenza tra accordi', 1, 8, 0.5, 's']]],
+    ['vento', 'Vento', false, [['level', 'volume', 0, 3, 0.05, 'x'], ['swell', 'onda', 0, 2, 0.05, 'x'], ['freq', 'altezza', 0.4, 2.5, 0.05, 'x']]],
+    ['spazio', 'Spazio', false, [['rev', 'riverbero', 0, 1.5, 0.05, 'n'], ['delay', 'eco', 0, 1, 0.05, 'n'], ['fb', 'ripetizioni dell’eco', 0, 0.7, 0.01, 'n'], ['wow', 'wow del nastro', 0, 3, 0.05, 'w'], ['tone', 'tono generale', 3000, 16000, 100, 'hz'], ['out', 'uscita', 0.3, 1.2, 0.05, 'x']]]];
+  const COL = { voce: '#f0d49a', vetro: '#9fc2ec', feltro: '#d9d4ca', soffio: '#b9a9e6', drone: '#ece8dd', vento: '#99a0b0', spazio: '#283044' };
+  const mutes = { drone: true, nastri: true, vento: true };
+  let labOn = false;
+  function applyMutes() {
+    if (!labOn) return;
+    for (const o of chapters.values()) { o.dMute.gain.value = mutes.drone ? 1 : 0; o.loopBus.gain.value = mutes.nastri ? 1 : 0; o.tMute.gain.value = mutes.vento ? 1 : 0; }
+  }
+  function labSave() { try { localStorage.setItem('lunazione-lab', JSON.stringify(P)); } catch (e) {} }
+  function labApply(sec) {
+    if (playing && eng) { if (sec === 'spazio') eng.setSpace(); if (sec === 'drone' || sec === 'vento') { const w = wallNow(); chapters.forEach(o => eng.applyLive(o, w)); } }
+    labSave();
+  }
+  function labShow(sec, k) {
+    const el = $('p-' + sec + '-' + k); if (!el) return;
+    const def = SPEC.find(x => x[0] === sec)[3].find(x => x[0] === k);
+    el.value = P[sec][k]; el.previousElementSibling.textContent = FMT[def[5]](P[sec][k]);
+    el.parentElement.classList.toggle('moved', P[sec][k] !== DEFAULTS[sec][k]);
+  }
+  function labOpen() {
+    if (labOn) return; labOn = true; $('lab').hidden = false;
+    try { const saved = JSON.parse(localStorage.getItem('lunazione-lab') || 'null'); if (saved) for (const sec in DEFAULTS) for (const k in DEFAULTS[sec]) if (typeof saved?.[sec]?.[k] === 'number') P[sec][k] = saved[sec][k]; } catch (e) {}
+    $('tryKey').innerHTML = ['do', 'do♯', 're', 'mi♭', 'mi', 'fa', 'fa♯', 'sol', 'la♭', 'la', 'si♭', 'si'].map((n, i) => '<option value="' + i + '">prove in ' + n + '</option>').join('');
+    $('tryKey').value = SCORE.chapter(Math.floor(wallNow() / CH)).sig;
+    $('cards').innerHTML = SPEC.map(([sec, name, tryIt, rows]) => '<div class="card"><header><h3><span class="dot" style="background:' + COL[sec] + '"></span>' + name + '</h3>' +
+      (tryIt ? '<button type="button" class="btn" data-try="' + sec + '">Prova</button>' : '') + '</header>' +
+      rows.map(([k, lab, mn, mx, st]) => '<label class="sl"><span>' + lab + '</span><output></output><input type="range" id="p-' + sec + '-' + k + '" data-s="' + sec + '" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + st + '"></label>').join('') + '</div>').join('');
+    SPEC.forEach(([sec, , , rows]) => rows.forEach(([k]) => labShow(sec, k)));
+    if (playing && eng) { eng.setSpace(); chapters.forEach(o => eng.applyLive(o, wallNow())); }
+  }
+  $('cards').addEventListener('input', e => { const el = e.target; if (!el.dataset.s) return; P[el.dataset.s][el.dataset.k] = +el.value; labShow(el.dataset.s, el.dataset.k); labApply(el.dataset.s); });
+  /* a short phrase on one timbre, in the chosen key's pentatonic, over whatever the radio is doing */
+  $('cards').addEventListener('click', e => {
+    const b = e.target.closest('[data-try]'); if (!b) return;
+    if (!playing) start();
+    const tim = b.dataset.try, key = +$('tryKey').value, reg = { voce: 52, vetro: 76, feltro: 64, soffio: 64 }[tim], gap = tim === 'voce' || tim === 'soffio' ? 2.6 : 1.3;
+    const t0 = vNow() + 0.25, notes = [0, 7, 4, 9, 2].map(x => reg + ((key + x) % 12));
+    notes.forEach((m, i) => eng.note({ t: t0 + i * gap, midi: m, w: 1, n: i }, eng.auditionBus(),
+      { timbre: tim, att: 2.5, hold: 2.75, rel: 6, dec: 6.25, ratio: 2, vowel: [570, 840], pan: i % 2 ? -0.3 : 0.3, gain: 1 }));
+  });
+  ['drone', 'nastri', 'vento'].forEach(m => $('m-' + m).addEventListener('click', e => { mutes[m] = !mutes[m]; e.currentTarget.setAttribute('aria-pressed', String(mutes[m])); applyMutes(); }));
+  $('labReset').addEventListener('click', () => {
+    for (const sec in DEFAULTS) Object.assign(P[sec], DEFAULTS[sec]);
+    SPEC.forEach(([sec, , , rows]) => rows.forEach(([k]) => labShow(sec, k))); ['spazio', 'drone'].forEach(labApply);
+    $('labInfo').textContent = 'Tornato ai valori della radio.';
+  });
+  $('labCopy').addEventListener('click', () => {
+    const diff = {}; for (const sec in DEFAULTS) for (const k in DEFAULTS[sec]) if (P[sec][k] !== DEFAULTS[sec][k]) (diff[sec] = diff[sec] || {})[k] = P[sec][k];
+    const txt = 'lunazione, impostazioni del laboratorio: ' + JSON.stringify(diff);
+    $('labOut').hidden = false; $('labOut').value = txt; $('labOut').select();
+    const say = x => { $('labInfo').textContent = x; };
+    if (!Object.keys(diff).length) { say('Non hai ancora cambiato niente: questi sono i valori della radio.'); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => say('Copiato. Incollalo in chat e lo porto nella radio.'), () => say('Copia il testo qui sotto e incollalo in chat.'));
+    else say('Copia il testo qui sotto e incollalo in chat.');
+  });
+  const labCheck = () => { if (location.hash === '#laboratorio') labOpen(); };
+  addEventListener('hashchange', labCheck); labCheck();
 
   /* ---------- the reel ---------- */
   const cv = $('reel'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;

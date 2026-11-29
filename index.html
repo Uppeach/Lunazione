@@ -383,16 +383,14 @@ var SCORE = (() => {
     /* recorded beds, decoded per audio context. Two read heads on the same loop: one at normal speed, one 3% slower and half a
        loop ahead, cross-faded on a 74 s swell, so the same bird never comes back in the same place. Both heads, and the swell,
        sit where the clock puts them: every listener hears the same instant of the recording */
-    const beds = {}, BEDNORM = 1.5;
+    const beds = {}, BEDNORM = 1.162;   /* level 1 = the loudness Enrico chose by ear, measured on the decoded file */
     const bedLevel = (k, t) => P.pioggia.level * BEDNORM * (1.2 - 0.4 * SCORE.intensity(t, k));   /* rain rises a little where the music thins */
     function bedNode(k, w, a0, g, stops) {
       const buf = beds.pioggia, D = buf.duration, s = k * CH;
       const gf = G(0); envelope(gf.gain, k, w); gf.connect(bus);
       const rsf = G(P.pioggia.rev); gf.connect(rsf); rsf.connect(revIn);
       const pMute = G(1), lv = G(bedLevel(k, w)), lp = F('lowpass', P.pioggia.tone, 0.5), hp = F('highpass', P.pioggia.hp, 0.5);
-      /* the birds stand about 39 dB above the rain in the recording: a quick compressor brings them into the bed without touching the file */
-      const bc = ctx.createDynamicsCompressor(); bc.threshold.value = -34; bc.knee.value = 8; bc.ratio.value = 5; bc.attack.value = 0.002; bc.release.value = 0.25;
-      hp.connect(lp); lp.connect(bc); bc.connect(lv); lv.connect(pMute); pMute.connect(gf);
+      hp.connect(lp); lp.connect(lv); lv.connect(pMute); pMute.connect(gf);   /* the birds are already tamed in the file, identically for every browser */
       const sw = lfoAt(1 / 74, w, 0); sw.start(a0); stops.push(sw);
       [[1, 0, 0.4], [0.97, 0.5, -0.4]].forEach(([rate, half, depth]) => {
         const src = ctx.createBufferSource(), hg = G(0.6), dg = G(depth);
@@ -750,7 +748,7 @@ var SCORE = (() => {
     if (!labOn) return;
     for (const o of chapters.values()) { o.dMute.gain.value = mutes.drone ? 1 : 0; o.loopBus.gain.value = mutes.nastri ? 1 : 0; o.tMute.gain.value = mutes.vento ? 1 : 0; if (o.bed) o.bed.pMute.gain.value = mutes.pioggia ? 1 : 0; }
   }
-  function labSave() { try { localStorage.setItem('lunazione-lab', JSON.stringify(P)); } catch (e) {} }
+  function labSave() { try { localStorage.setItem('lunazione-lab-v2', JSON.stringify(P)); } catch (e) {} }
   function labApply(sec) {
     if (playing && eng) { if (sec === 'spazio') eng.setSpace(); if (sec === 'drone' || sec === 'vento' || sec === 'pioggia') { const w = wallNow(); chapters.forEach(o => eng.applyLive(o, w)); } }
     labSave();
@@ -763,7 +761,7 @@ var SCORE = (() => {
   }
   function labOpen() {
     if (labOn) return; labOn = true; $('lab').hidden = false;
-    try { const saved = JSON.parse(localStorage.getItem('lunazione-lab') || 'null'); if (saved) for (const sec in DEFAULTS) for (const k in DEFAULTS[sec]) if (typeof saved?.[sec]?.[k] === 'number') P[sec][k] = saved[sec][k]; } catch (e) {}
+    try { const saved = JSON.parse(localStorage.getItem('lunazione-lab-v2') || 'null'); if (saved) for (const sec in DEFAULTS) for (const k in DEFAULTS[sec]) if (typeof saved?.[sec]?.[k] === 'number') P[sec][k] = saved[sec][k]; } catch (e) {}
     $('tryKey').innerHTML = ['do', 'do♯', 're', 'mi♭', 'mi', 'fa', 'fa♯', 'sol', 'la♭', 'la', 'si♭', 'si'].map((n, i) => '<option value="' + i + '">prove in ' + n + '</option>').join('');
     $('tryKey').value = SCORE.chapter(Math.floor(wallNow() / CH)).sig;
     $('cards').innerHTML = SPEC.map(([sec, name, tryIt, rows]) => '<div class="card"><header><h3><span class="dot" style="background:' + COL[sec] + '"></span>' + name + '</h3>' +

@@ -1,6 +1,6 @@
 /* lunazione: keeps a copy of the page on the device so it opens with no network.
    Online it always asks for the fresh page first, because every listener must run the same score. */
-const STORE = 'lunazione-v3';
+const STORE = 'lunazione-v4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'pioggia.mp4'];
 
 self.addEventListener('install', e => {
